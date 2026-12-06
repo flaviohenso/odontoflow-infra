@@ -42,6 +42,7 @@ flowchart TB
 | **EBS `gp3` Criptografado** | 20 GB App + 20–30 GB DB | Contínuo | `~$3,20 – $4,00` |
 | **Amazon S3 + CloudFront** | SPA + Mídia Clínica + Backups `pgBackRest` | Contínuo | `~$0,50 – $2,00` |
 | **Cloudflare Free + VPC S3 Endpoint** | DNS/SSL/WAF + acesso privado S3 | Contínuo | `$0,00` *(economia de `~$50+/mês` vs NAT GW + ALB)* |
+| **Observabilidade (Fase 1)** | Grafana Cloud Free (OTLP) + Sentry Free + UptimeRobot/Better Stack | Contínuo | `$0,00` *(0 MB de RAM extra na EC2; migrável para New Relic via env var)* |
 | **Total Fase 1** | — | — | **`~$24 – $30 USD/mês`** |
 
 ---
@@ -81,6 +82,7 @@ sequenceDiagram
 * **Zero Chaves Estáticas no Servidor:** A EC2 do banco autentica no S3 via `aws_iam_instance_profile.db_ec2_profile`.
 * **Porta 5432 Fechada ao Mundo:** Security Group da EC2 DB aceita TCP `5432` **exclusivamente** do Security Group das EC2 da aplicação Java. Acesso administrativo via **EC2 Instance Connect Endpoint** (sem expor SSH para `0.0.0.0/0`).
 * **Swap de Segurança:** Criar arquivo de **1 GB de Swap no EBS** da `t4g.micro` como proteção contra picos de memória durante backups Full.
+* **Observabilidade FinOps (Zero Infra Extra):** A API envia métricas, logs JSON (ECS) e traces via **OpenTelemetry (OTLP)** direto para o **Grafana Cloud Free** (sem subir Prometheus/Loki dentro da EC2 `t4g.small`). Em caso de migração futura para **New Relic**, basta trocar `OTEL_EXPORTER_OTLP_ENDPOINT` e `OTEL_EXPORTER_OTLP_HEADERS` na EC2. O monitor de uptime aponta para `GET /actuator/health`.
 
 ### Validação Local do Terraform
 ```bash
